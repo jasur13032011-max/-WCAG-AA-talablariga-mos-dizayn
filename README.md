@@ -123,6 +123,119 @@ HTML
 
   <h2>Animatsiya testi (Sichqonchani ustiga olib keling)</h2>
   <div class="animated-box"></div>
+  Forma elementlarini hamma uchun tushunarli va qulay (accessible) qilish nafaqat qonun-qoidalar, balki foydalanuvchi tajribasini (UX) yaxshilashning eng asosiy shartidir. Kelgan 6 ta qoidani amaliy jihatdan ko'rib chiqamiz:
+
+1. label va inputni for/id orqali bog'lash
+Ekran o'quvchi dastur foydalanuvchi inputga kelganda aynan nima kiritish kerakligini bilishi uchun label va input bir-biriga chambarchas bog'langan bo'lishi shart. Bunda labelning for atributi qiymati inputning id qiymati bilan bir xil bo'lishi kerak.
+
+2. Majburiy maydonlar (aria-required="true")
+HTML5 ning standart required atributidan tashqari, aria-required="true" atributini qo'shish ekran o'quvchi dasturlarga ushbu maydonni to'ldirish shart ekanligini aniqroq yetkazadi.
+
+3. Xato xabarlarini aria-describedby orqali bog'lash
+Input noto'g'ri to'ldirilganda chiquvchi xato matnini input bilan bog'lash kerak. aria-describedby atributiga xato matni yozilgan blokning idsi beriladi. Shunda foydalanuvchi inputga fokuslanganda xatolikni ham eshitadi.
+
+4. Muvaffaqiyatli yuborilganda aria-live xabar
+Forma muvaffaqiyatli yuborilganda sahifa qayta yuklanmasa (AJAX orqali bo'lsa), paydo bo'lgan "Forma muvaffaqiyatli yuborildi!" degan matnli blokda aria-live="polite" bo'lishi kerak. Bu foydalanuvchiga muvaffaqiyat haqida darhol ovozli xabar beradi.
+
+5. fieldset va legend guruhlash uchun
+Bir nechta bir-biriga bog'liq elementlar (masalan, jinsni tanlash uchun bir nechta radio tugmalar yoki qiziqishlarni tanlash uchun checkboxlar) bitta umumiy guruhga olinishi kerak:
+
+<fieldset>: Guruhni o'rab turadi.
+
+<legend>: Shu guruhning umumiy sarlavhasi (savoli) hisoblanadi.
+
+6. autocomplete atributlari
+Foydalanuvchilar o'z ma'lumotlarini (ism, pochta, telefon) qayta-qayta yozaverib charchamasliklari va brauzer ularga avtomatik to'ldirishni taklif qilishi uchun autocomplete atributidan to'g'ri foydalanish shart (masalan: autocomplete="given-name", autocomplete="email").
+
+Mukammal To'ldirilgan HTML va JavaScript Kodu
+Ushbu namunada yuqoridagi barcha 6 ta qoida amalda to'liq qo'llanilgan:
+
+HTML
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <title>Aksessibilliti talablariga mos Forma</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 20px auto; }
+    .form-group { margin-bottom: 20px; }
+    .error-text { color: #d32f2f; font-size: 14px; margin-top: 5px; display: none; }
+    .input-error { border: 2px solid #d32f2f; }
+    .success-alert { background: #e8f5e9; color: #2e7d32; padding: 10px; border-radius: 4px; margin-bottom: 20px; display: none; }
+    label { font-weight: bold; }
+    fieldset { border: 1px solid #ccc; padding: 10px 20px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <div id="form-status" class="success-alert" aria-live="polite"></div>
+
+  <form id="accessible-form" novalidate>
+    
+    <div class="form-group">
+      <label for="user-name">Ismingiz:</label>
+      <input type="text" id="user-name" name="username" autocomplete="given-name">
+    </div>
+
+    <div class="form-group">
+      <label for="user-email">Elektron pochta (Majburiy):</label>
+      <input type="email" id="user-email" name="email" autocomplete="email" aria-required="true">
+      <div id="email-error" class="error-text">⚠️ Xatolik: Iltimos, to'g'ri elektron pochta manzili kiriting.</div>
+    </div>
+
+    <fieldset class="form-group">
+      <legend>Sizga qaysi dasturlash tili ko'proq yoqadi?</legend>
+      
+      <div>
+        <input type="radio" id="lang-js" name="fav-lang" value="JavaScript">
+        <label for="lang-js">JavaScript</label>
+      </div>
+      
+      <div>
+        <input type="radio" id="lang-py" name="fav-lang" value="Python">
+        <label for="lang-py">Python</label>
+      </div>
+    </fieldset>
+
+    <button type="submit">Formani yuborish</button>
+  </form>
+
+  <script>
+    const form = document.getElementById('accessible-form');
+    const emailInput = document.getElementById('user-email');
+    const emailError = document.getElementById('email-error');
+    const formStatus = document.getElementById('form-status');
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault(); // Sahifa qayta yuklanishini to'xtatamiz
+      
+      // Oddiy email tekshirish (Validatsiya)
+      const emailValue = emailInput.value.trim();
+      const isEmailValid = emailValue.includes('@') && emailValue.includes('.');
+
+      if (!isEmailValid) {
+        // 3. Xatolik bo'lsa input va xato matnini ARIA orqali bog'laymiz
+        emailInput.classList.add('input-error');
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.setAttribute('aria-describedby', 'email-error');
+        emailError.style.display = 'block';
+        emailInput.focus(); // Foydalanuvchi diqqatini xatoga qaratamiz
+      } else {
+        // Xatoliklarni tozalash
+        emailInput.classList.remove('input-error');
+        emailInput.removeAttribute('aria-invalid');
+        emailInput.removeAttribute('aria-describedby');
+        emailError.style.display = 'none';
+
+        // 4. Muvaffaqiyatli yuborilgan xabarni aria-live blokiga yozamiz
+        formStatus.textContent = "✓ Rahmat! Ma'lumotlaringiz muvaffaqiyatli qabul qilindi.";
+        formStatus.style.display = 'block';
+        form.reset(); // Formani tozalash
+      }
+    });
+  </script>
+</body>
+</html>
 
 </body>
 </html>
